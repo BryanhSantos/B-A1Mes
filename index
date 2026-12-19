@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nossa Jornada — 1 Mês de Namoro ❤️</title>
+  <style>
+    /* =====================================================================
+       ESTILOS GERAIS E VISUAL RETRÔ PIXEL ART
+       ===================================================================== */
+    :root {
+      --bg-dark: #2c1f1a;
+      --rpg-cream: #f7ebd2;
+      --rpg-cream-dark: #e6d2aa;
+      --rpg-border: #3d2820;
+      --rpg-gold: #f4b41b;
+      --accent-pink: #e64980;
+      --accent-pink-dark: #a61e4d;
+      --grass-base: #92d06b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #2b4a26;
+      font-family: "Courier New", Courier, monospace;
+      touch-action: none;
+    }
+
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #4e9ad6;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    /* Moldura estilo RPG retrô */
+    .rpg-box {
+      background: var(--rpg-cream);
+      border: 4px solid var(--rpg-border);
+      box-shadow:
+        inset 0 0 0 2px #fff7e6,
+        inset 0 -3px 0 0 var(--rpg-cream-dark),
+        0 4px 0 rgba(0, 0, 0, 0.35);
+      border-radius: 6px;
+      color: #2d1e17;
+    }
+
+    /* HUD Superior */
+    #top-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 20;
+      gap: 8px;
+    }
+
+    .hud-pill {
+      pointer-events: auto;
+      padding: 6px 12px;
+      font-weight: bold;
+      font-size: clamp(12px, 3vw, 15px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 6px 10px;
+      font-weight: bold;
+      font-size: 14px;
+      font-family: inherit;
+      transition: transform 0.1s;
+    }
+
+    .hud-btn:active {
+      transform: translateY(2px);
+    }
+
+    /* Minimapa no canto inferior esquerdo */
+    #minimap-wrapper {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 20;
+      padding: 4px;
+      background: var(--rpg-cream);
+      border: 4px solid #6b3e26;
+      border-radius: 8px;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    #minimap-canvas {
+      display: block;
+      width: clamp(96px, 24vw, 136px);
+      height: clamp(72px, 18vw, 102px);
+      border-radius: 3px;
+      image-rendering: pixelated;
+    }
+
+    /* Controles Virtuais (Celular + Tablet + Touch) */
+    #touch-controls {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      z-index: 25;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    .dpad {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, clamp(42px, 11vw, 52px));
+      grid-template-rows: repeat(3, clamp(42px, 11vw, 52px));
+      gap: 3px;
+    }
+
+    .dpad-btn {
+      background: rgba(247, 235, 210, 0.88);
+      border: 3px solid var(--rpg-border);
+      border-radius: 8px;
+      color: var(--rpg-border);
+      font-size: clamp(16px, 4.5vw, 20px);
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.35);
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .dpad-btn:active,
+    .dpad-btn.active {
+      background: #ffd97d;
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(0,0,0,0.35);
+    }
+
+    .dpad-empty {
+      pointer-events: none;
+    }
+
+    #action-btn {
+      pointer-events: auto;
+      width: clamp(62px, 16vw, 76px);
+      height: clamp(62px, 16vw, 76px);
+      border-radius: 50%;
+      background: #e9d8b8;
+      border: 4px solid var(--rpg-border);
+      box-shadow: 0 4px 0 rgba(0,0,0,0.38);
+      color: #6b5344;
+      font-family: inherit;
+      font-weight: bold;
+      font-size: clamp(11px, 2.8vw, 13px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      touch-action: none;
+      transition: transform 0.12s, background 0.2s, box-shadow 0.2s;
+    }
+
+    #action-btn .heart-icon {
+      font-size: clamp(18px, 5vw, 24px);
+      line-height: 1;
+    }
+
+    #action-btn.ready {
+      background: linear-gradient(180deg, #ff6b9d, #e64980);
+      color: #fff;
+      border-color: #61122e;
+      animation: pulse-btn 1s infinite;
+      box-shadow: 0 0 16px rgba(255, 107, 157, 0.8), 0 4px 0 #61122e;
+    }
+
+    #action-btn:active {
+      transform: translateY(3px) scale(0.95);
+    }
+
+    @keyframes pulse-btn {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    /* Botão flutuante clicável diretamente sobre o ponto de controle */
+    #floating-prompt {
+      position: absolute;
+      z-index: 22;
+      display: none;
+      transform: translate(-50%, -100%);
+      background: #fff9db;
+      border: 3px solid var(--rpg-border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #2d1e17;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      white-space: nowrap;
+      animation: bob 0.9s infinite ease-in-out;
+    }
+
+    #floating-prompt.special {
+      background: linear-gradient(180deg, #ffe3ec, #ffc2d4);
+      border-color: #a61e4d;
+      color: #7c1438;
+    }
+
+    @keyframes bob {
+      0%, 100% { margin-top: 0px; }
+      50% { margin-top: -6px; }
+    }
+
+    /* Modal de Lembrança (Carta RPG) */
+    #memory-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      background: rgba(24, 15, 12, 0.68);
+      backdrop-filter: blur(2px);
+    }
+
+    #memory-modal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 16px;
+      position: relative;
+      animation: pop-in 0.25s ease-out;
+    }
+
+    .modal-card.special-card {
+      background: linear-gradient(180deg, #fff5f8 0%, #f7ebd2 100%);
+      border-color: #a61e4d;
+      box-shadow:
+        inset 0 0 0 2px #ffdeeb,
+        0 0 32px rgba(255, 107, 157, 0.65),
+        0 6px 0 #5c102b;
+    }
+
+    @keyframes pop-in {
+      0% { transform: scale(0.85); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .modal-badge {
+      display: inline-block;
+      background: var(--rpg-border);
+      color: #fff7e6;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .special-card .modal-badge {
+      background: #e64980;
+    }
+
+    .modal-title {
+      margin: 0 0 12px 0;
+      font-size: clamp(17px, 4.6vw, 22px);
+      line-height: 1.25;
+      color: #2d1e17;
+    }
+
+    .special-card .modal-title {
+      color: #a61e4d;
+      text-align: center;
+    }
+
+    .photo-frame {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #fff;
+      border: 4px solid var(--rpg-border);
+      border-radius: 6px;
+      padding: 5px;
+      margin-bottom: 12px;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 3px;
+      display: block;
+    }
+
+    .modal-text {
+      margin: 0 0 14px 0;
+      font-size: clamp(13px, 3.6vw, 15px);
+      line-height: 1.5;
+      background: rgba(255, 255, 255, 0.65);
+      border: 2px dashed #b0916d;
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: #36241b;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .close-btn {
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 15px;
+      padding: 10px 26px;
+      border-radius: 8px;
+      border: 3px solid var(--rpg-border);
+      background: #f4b41b;
+      color: #2d1e17;
+      box-shadow: 0 4px 0 var(--rpg-border);
+      cursor: pointer;
+    }
+
+    .special-card .close-btn {
+      background: #e64980;
+      color: #fff;
+      border-color: #61122e;
+      box-shadow: 0 4px 0 #61122e;
+    }
+
+    .close-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 var(--rpg-border);
+    }
+
+    /* Botão e Modal do Vale-Presente Romântico */
+    .voucher-btn {
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 14px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 3px solid #61122e;
+      background: linear-gradient(180deg, #ffe066, #fab005);
+      color: #3d2820;
+      box-shadow: 0 4px 0 #61122e;
+      cursor: pointer;
+      display: none;
+    }
+
+    .voucher-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #61122e;
+    }
+
+    #voucher-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 65;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(24, 15, 12, 0.78);
+      backdrop-filter: blur(3px);
+    }
+
+    #voucher-modal.open {
+      display: flex;
+    }
+
+    .voucher-ticket {
+      max-width: 390px;
+      width: 100%;
+      background: linear-gradient(135deg, #fff5f8 0%, #fff9db 100%);
+      border: 4px dashed #a61e4d;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      color: #3d2820;
+      box-shadow: 0 0 28px rgba(255, 212, 59, 0.45), 0 8px 0 #5c102b;
+      animation: pop-in 0.25s ease-out;
+    }
+
+    .voucher-ticket h3 {
+      margin: 8px 0;
+      font-size: 20px;
+      color: #a61e4d;
+    }
+
+    .voucher-ticket p {
+      margin: 8px 0 16px;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    /* Tela Inicial / Boas-vindas */
+    #start-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(31, 48, 25, 0.82);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .start-card {
+      max-width: 390px;
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .start-card h1 {
+      margin: 6px 0 10px;
+      font-size: clamp(20px, 5.5vw, 26px);
+      color: #a61e4d;
+    }
+
+    .start-card p {
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 0 0 16px;
+      color: #3d2820;
+    }
+
+    .start-btn {
+      font-family: inherit;
+      font-weight: bold;
+      font-size: 16px;
+      padding: 12px 28px;
+      border-radius: 8px;
+      border: 4px solid #61122e;
+      background: linear-gradient(180deg, #ff6b9d, #e64980);
+      color: #fff;
+      box-shadow: 0 4px 0 #61122e;
+      cursor: pointer;
+    }
+
+    .start-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #61122e;
+    }
+
+    /* Dica discreta no PC */
+    #pc-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 15;
+      background: rgba(45, 30, 23, 0.72);
+      color: #fff7e6;
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 700px) {
+      #pc-hint {
+        display: none;
+      }
+    }
+
+    /* Canvas de confete / corações comemorativos */
+    #fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 55;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <!-- Canvas principal do jogo -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Balão flutuante clicável ao lado do ponto de controle -->
+    <button id="floating-prompt" type="button">Abrir Lembrança</button>
+
+    <!-- HUD Superior -->
+    <div id="top-hud">
+      <div class="rpg-box hud-pill" id="counter-pill">
+        <span>❤️</span>
+        <span id="counter-text">Lembranças: 0 / 10</span>
+      </div>
+      <div style="display:flex; gap:6px;">
+        <button class="rpg-box hud-btn" id="sound-btn" type="button" title="Ativar/Desativar som">🔊</button>
+      </div>
+    </div>
+
+    <!-- Minimapa estilizado no canto inferior esquerdo -->
+    <div id="minimap-wrapper">
+      <canvas id="minimap-canvas"></canvas>
+    </div>
+
+    <!-- Dica de teclado para PC -->
+    <div id="pc-hint">WASD / Setas para andar • Espaço ou Enter para abrir</div>
+
+    <!-- Controles Virtuais para Celular -->
+    <div id="touch-controls">
+      <div class="dpad" aria-label="Direcional">
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" data-dir="up" type="button" aria-label="Cima">▲</button>
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" data-dir="left" type="button" aria-label="Esquerda">◀</button>
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" data-dir="right" type="button" aria-label="Direita">▶</button>
+        <div class="dpad-empty"></div>
+        <button class="dpad-btn" data-dir="down" type="button" aria-label="Baixo">▼</button>
+        <div class="dpad-empty"></div>
+      </div>
+
+      <button id="action-btn" type="button" aria-label="Abrir Lembrança">
+        <span class="heart-icon">💌</span>
+        <span>Abrir</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Canvas de fogos/corações para o 10º ponto de controle -->
+  <canvas id="fx-canvas"></canvas>
+
+  <!-- Modal de Lembrança -->
+  <div id="memory-modal" role="dialog" aria-modal="true">
+    <div class="rpg-box modal-card" id="modal-card">
+      <div class="modal-badge" id="modal-badge">PONTO 1 DE 10</div>
+      <h2 class="modal-title" id="modal-title">Lembrança #1</h2>
+      <div class="photo-frame">
+        <img id="modal-photo" src="" alt="Nossa foto" />
+      </div>
+      <p class="modal-text" id="modal-text">Texto romântico...</p>
+      <div class="modal-footer">
+        <button class="voucher-btn" id="voucher-open-btn" type="button">Resgatar Vale 🎟️</button>
+        <button class="close-btn" id="modal-close-btn" type="button">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal do Vale-Presente Romântico (Item 7) -->
+  <div id="voucher-modal" role="dialog" aria-modal="true">
+    <div class="voucher-ticket">
+      <div style="font-size: 34px; line-height: 1;">🎟️💖✨</div>
+      <h3>Vale Especial — 1 Mês</h3>
+      <p>
+        Este cupom dá direito a:<br />
+        <strong>1 Jantar / Açaí Especial + Noite de Filme + Abraços Infinitos!</strong><br /><br />
+        <em>Tire um print e apresente para o seu namorado quando quiser resgatar.</em>
+      </p>
+      <button class="close-btn" id="voucher-close-btn" type="button">Guardar Vale ❤️</button>
+    </div>
+  </div>
+
+  <!-- Tela Inicial -->
+  <div id="start-overlay">
+    <div class="rpg-box start-card">
+      <div style="font-size: 38px; line-height: 1;">🌷🦜❤️</div>
+      <h1>Nossa Jornada</h1>
+      <p>
+        Explore este cantinho especial com o nosso papagaio e descubra as
+        <strong>10 lembranças</strong> espalhadas pelo caminho.
+        <br /><br />
+        Use as <strong>setas</strong> (ou o direcional no celular) para andar e toque em
+        <strong>Abrir</strong> quando chegar perto de um coração!
+      </p>
+      <button class="start-btn" id="start-btn" type="button">Começar Aventura ▶</button>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       ❤️ ÁREA DE PERSONALIZAÇÃO (EDITE AQUI PARA O SEU GITHUB!)
+       ---------------------------------------------------------------------
+       Como colocar suas fotos no GitHub Pages:
+       1. Crie uma pasta chamada "fotos" no mesmo lugar deste arquivo index.html.
+       2. Coloque suas fotos lá com os nomes: foto1.jpg, foto2.jpg ... foto10.jpg
+       3. Se quiser, troque os títulos e textos abaixo. É só isso!
+       ===================================================================== */
+    const MEMORIAS = [
+      {
+        id: 1,
+        titulo: "Lembrança #1 — O Começo de Tudo",
+        foto: "fotos/foto1.jpg",
+        texto: "Foi aqui que a nossa história começou. Cada conversa e cada risada já mostravam que você era muito especial para mim."
+      },
+      {
+        id: 2,
+        titulo: "Lembrança #2 — Nosso Primeiro Encontro",
+        foto: "fotos/foto2.jpg",
+        texto: "O friozinho na barriga passou assim que eu vi o seu sorriso. O tempo simplesmente voou quando estávamos juntos."
+      },
+      {
+        id: 3,
+        titulo: "Lembrança #3 — Suas Risadas Favoritas",
+        foto: "fotos/foto3.jpg",
+        texto: "Nada no mundo melhora o meu dia mais rápido do que ouvir você rindo. Obrigado por deixar tudo mais leve."
+      },
+      {
+        id: 4,
+        titulo: "Lembrança #4 — O Moinho dos Sonhos",
+        foto: "fotos/foto4.jpg",
+        texto: "Assim como esse vento tranquilo, estar ao seu lado me traz uma paz que eu nunca tinha sentido antes."
+      },
+      {
+        id: 5,
+        titulo: "Lembrança #5 — Cruzando Pontes",
+        foto: "fotos/foto5.jpg",
+        texto: "Em cada momento e em cada desafio, saber que tenho a sua mão para segurar me deixa muito mais feliz."
+      },
+      {
+        id: 6,
+        titulo: "Lembrança #6 — Nossas Bobeiras",
+        foto: "fotos/foto6.jpg",
+        texto: "Nossas piadas internas, fotos espontâneas e momentos aleatórios são os meus tesouros favoritos."
+      },
+      {
+        id: 7,
+        titulo: "Lembrança #7 — Cada Detalhe Seu",
+        foto: "fotos/foto7.jpg",
+        texto: "Eu adoro o seu jeito, o seu carinho e até as suas manias. Tudo em você me encanta um pouquinho mais."
+      },
+      {
+        id: 8,
+        titulo: "Lembrança #8 — Paz na Beira do Rio",
+        foto: "fotos/foto8.jpg",
+        texto: "Não importa o lugar: se for com você, até o passeio mais simples vira a melhor lembrança da semana."
+      },
+      {
+        id: 9,
+        titulo: "Lembrança #9 — Contando os Dias",
+        foto: "fotos/foto9.jpg",
+        texto: "Parece que foi ontem, mas já vivemos tantos momentos incríveis juntos. E isso é só o começo!"
+      },
+      {
+        id: 10,
+        titulo: "Feliz 1 Mês de Namoro! ❤️",
+        foto: "fotos/foto10.jpg",
+        texto: "Um mês inteiro ao lado da pessoa mais incrível que eu já conheci! Obrigado por cada carinho, cada abraço e por fazer os meus dias mais felizes. Que venham muitos e muitos meses (e anos!) pela frente. Eu te amo muito! 💕",
+        especial: true
+      }
+    ];
+
+    /* =====================================================================
+       AUDIO RETRÔ OPCIONAL (Web Audio API - sem arquivos externos)
+       ===================================================================== */
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, duration = 0.08, type = "square", volume = 0.04, delay = 0) {
+      if (!soundEnabled || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(audioCtx.currentTime + delay);
+        osc.stop(audioCtx.currentTime + delay + duration);
+      } catch (_) {}
+    }
+
+    function playStepSound() {
+      playTone(170 + Math.random() * 40, 0.045, "triangle", 0.02);
+    }
+
+    function playOpenSound() {
+      playTone(523.25, 0.1, "triangle", 0.06, 0);
+      playTone(659.25, 0.1, "triangle", 0.06, 0.08);
+      playTone(783.99, 0.18, "triangle", 0.06, 0.16);
+    }
+
+    function playCelebrationSound() {
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        playTone(n, i === notes.length - 1 ? 0.35 : 0.12, "triangle", 0.07, i * 0.11);
+      });
+    }
+
+    /* =====================================================================
+       CONFIGURAÇÃO DO MAPA (32 x 24 TILES)
+       0 = grama | 1 = caminho areia | 2 = água | 3 = ponte | 4 = cerca
+       ===================================================================== */
+    const TILE = 48;
+    const MAP_W = 32;
+    const MAP_H = 24;
+
+    const map = Array.from({ length: MAP_H }, () => Array(MAP_W).fill(0));
+
+    // Função utilitária para preencher retângulos no mapa
+    function fillRect(x0, y0, x1, y1, val) {
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          if (y >= 0 && y < MAP_H && x >= 0 && x < MAP_W) {
+            map[y][x] = val;
+          }
+        }
+      }
+    }
+
+    // Rio central serpenteando de norte a sul + lagoa no canto direito
+    for (let y = 0; y < MAP_H; y++) {
+      let rx = 14 + Math.round(Math.sin(y * 0.32) * 1.4);
+      fillRect(rx, y, rx + 4, y, 2);
+    }
+    // Lagoa sudeste
+    fillRect(22, 16, 28, 21, 2);
+    fillRect(23, 15, 27, 22, 2);
+
+    // Caminhos de areia/terra bege em rota LINEAR E SEQUENCIAL (1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8 -> 9 -> 10)
+    fillRect(3, 18, 6, 20, 1);    // Início (sudoeste) - Ponto 1
+    fillRect(4, 5, 6, 20, 1);     // Subida oeste - Pontos 2 e 3
+    fillRect(4, 5, 13, 7, 1);     // Caminho até o moinho / ponte norte - Ponto 4
+    fillRect(18, 5, 27, 7, 1);    // Caminho leste superior - Ponto 6
+    fillRect(25, 5, 27, 13, 1);   // Descida leste - Ponto 7
+    fillRect(19, 12, 27, 14, 1);  // Volta para a ponte central - Ponto 8
+    fillRect(10, 12, 12, 21, 1);  // Descida sul até a clareira final - Ponto 9 -> Ponte/Altar 10
+    fillRect(10, 19, 15, 21, 1);  // Acesso final ao jardim/altar da Lembrança 10
+
+    // Pontes de madeira sobre o rio
+    fillRect(13, 5, 19, 7, 3);    // Ponte Norte (Ponto 5)
+    fillRect(12, 12, 19, 14, 3);  // Ponte Central (Ponto 8)
+    fillRect(14, 19, 19, 21, 3);  // Ponte Final rumo ao Altar do 1º Mês (Ponto 10)
+
+    // Jardim/Clareira isolada do Altar Especial (Lembrança 10) à direita da ponte final
+    fillRect(19, 18, 22, 22, 1);
+
+    // Cercas brancas de madeira (decoração com colisão, evitando atalhos fora de ordem)
+    const fences = [
+      [2, 3, 11, 3],
+      [2, 21, 9, 21],
+      [20, 3, 29, 3],
+      [29, 4, 29, 14],
+      [1, 4, 1, 20],
+      [20, 9, 23, 9],
+      [8, 9, 11, 9],
+      [7, 15, 9, 15],
+      [7, 16, 7, 20]
+    ];
+    fences.forEach(([x0, y0, x1, y1]) => fillRect(x0, y0, x1, y1, 4));
+
+    // Decorações de grama/flores (sem colisão)
+    const decorations = [];
+
+    // Posição do moinho
+    const windmill = { x: 10.5, y: 3.5 };
+
+    // Objetos decorativos do mapa (troncos, pedras, arbustos, placas, bancos, vasos de hortênsias e lampiões)
+    const props = [
+      { type: "log", x: 3.0, y: 5.5 },
+      { type: "sign", x: 8.5, y: 7.5 },
+      { type: "bush", x: 11.2, y: 11.0 },
+      { type: "rock", x: 23.0, y: 10.5 },
+      { type: "bush", x: 24.5, y: 4.5 },
+      { type: "log", x: 27.5, y: 15.0 },
+      { type: "rock", x: 6.5, y: 16.5 },
+      { type: "sign", x: 18.0, y: 18.5 },
+      { type: "bench", x: 21.6, y: 18.7 },
+      { type: "urn", x: 19.3, y: 18.8 },
+      { type: "urn", x: 22.4, y: 21.2 },
+      { type: "lantern", x: 19.2, y: 21.2 },
+      { type: "lantern", x: 5.8, y: 18.2 },
+      { type: "bench", x: 7.6, y: 7.2 },
+      { type: "urn", x: 4.2, y: 13.8 },
+      { type: "lantern", x: 12.6, y: 12.2 }
+    ];
+
+    // Pokémon decorativos nos gramados e na água
+    const pokemons = [
+      { type: "snorlax", x: 9.8, y: 11.0 },
+      { type: "gengar", x: 21.8, y: 10.8 },
+      { type: "sylveon", x: 21.8, y: 17.5 },
+      { type: "jigglypuff", x: 3.0, y: 14.2 },
+      { type: "pikachu", x: 7.4, y: 4.5 },
+      { type: "eevee", x: 23.6, y: 4.6 },
+      { type: "togepi", x: 11.6, y: 15.6 },
+      { type: "mew", x: 28.0, y: 8.4 },
+      { type: "bulbasaur", x: 8.5, y: 19.6 },
+      { type: "squirtle", x: 16.2, y: 9.6 },
+      { type: "lapras", x: 25.2, y: 18.4 }
+    ];
+
+    // Posições dos 10 pontos de controle rigorosamente em ordem sequencial ao longo da rota
+    const checkpointCoords = [
+      { tx: 5.0, ty: 19.0 },  // 1 - Início (sudoeste)
+      { tx: 5.0, ty: 14.0 },  // 2 - Subida oeste
+      { tx: 5.0, ty: 8.5 },   // 3 - Perto das flores
+      { tx: 9.0, ty: 6.0 },   // 4 - Perto do moinho
+      { tx: 16.0, ty: 6.0 },  // 5 - Ponte Norte
+      { tx: 22.0, ty: 6.0 },  // 6 - Leste superior
+      { tx: 26.0, ty: 10.0 }, // 7 - Descida leste
+      { tx: 16.0, ty: 13.0 }, // 8 - Ponte Central (voltando para o oeste)
+      { tx: 11.0, ty: 17.5 }, // 9 - Trilha sul rumo à ponte final
+      { tx: 20.5, ty: 20.0 }  // 10 - Altar Especial de 1 Mês (isolado no final!)
+    ];
+
+    // Espalhar tufos de grama e flores brancas/amarelas deterministicamente
+    let seed = 42;
+    function rand() {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    }
+    for (let y = 1; y < MAP_H - 1; y++) {
+      for (let x = 1; x < MAP_W - 1; x++) {
+        if (map[y][x] === 0 && rand() < 0.58) {
+          const r = rand();
+          decorations.push({
+            x: x * TILE + 8 + rand() * (TILE - 16),
+            y: y * TILE + 8 + rand() * (TILE - 16),
+            kind: r < 0.28 ? "tuft" : r < 0.50 ? "flower-white" : r < 0.70 ? "flower-yellow" : r < 0.86 ? "flower-pink" : "flower-lilac"
+          });
+        }
+      }
+    }
+
+    const checkpoints = MEMORIAS.map((mem, i) => ({
+      ...mem,
+      x: checkpointCoords[i].tx * TILE,
+      y: checkpointCoords[i].ty * TILE,
+      visited: false
+    }));
+
+    /* =====================================================================
+       FALLBACK ELEGANTE PARA FOTOS QUE AINDA NÃO FORAM ADICIONADAS
+       ===================================================================== */
+    function makePlaceholderPhoto(index, path) {
+      const label = encodeURIComponent(`Adicione ${path}`);
+      const heartColor = index === 10 ? "#e64980" : "#ff6b9d";
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+          <rect width="400" height="300" fill="#fce4ec"/>
+          <rect x="12" y="12" width="376" height="276" rx="14" fill="#fff7e6" stroke="#3d2820" stroke-width="6" stroke-dasharray="10 8"/>
+          <circle cx="200" cy="118" r="52" fill="#ffd6e7"/>
+          <text x="200" y="132" text-anchor="middle" font-size="52" fill="${heartColor}">❤</text>
+          <text x="200" y="205" text-anchor="middle" font-family="Courier New, monospace" font-weight="bold" font-size="20" fill="#3d2820">Foto #${index}</text>
+          <text x="200" y="236" text-anchor="middle" font-family="Courier New, monospace" font-size="14" fill="#7c5646">Adicione ${path}</text>
+          <text x="200" y="256" text-anchor="middle" font-family="Courier New, monospace" font-size="12" fill="#9c7868">na pasta do GitHub</text>
+        </svg>
+      `;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    /* =====================================================================
+       ESTADO DO JOGO (JOGADORA, CACHORRINHO, CÂMERA, CONTROLES)
+       ===================================================================== */
+    const player = {
+      x: 3.5 * TILE,
+      y: 19.0 * TILE,
+      speed: 170,
+      dir: "right", // up, down, left, right
+      moving: false,
+      animTime: 0,
+      stepTimer: 0
+    };
+
+    const dog = {
+      x: 2.8 * TILE,
+      y: 19.0 * TILE,
+      dir: "right",
+      moving: false,
+      animTime: 0
+    };
+
+    // Namorado esperando no final da trilha (Altar da Lembrança 10)
+    const boyfriend = {
+      x: 21.4 * TILE,
+      y: 20.0 * TILE,
+      dir: "left"
+    };
+
+    // Estado da cena especial de beijo após fechar a carta 10
+    let openedFinalCard = false;
+    let kissSceneActive = false;
+    let kissScenePlayed = false;
+    let kissTimer = 0;
+    let boyfriendFollowing = false;
+
+    // Estado do balão de fala dos Pokémon / Papagaio
+    const speechBubble = {
+      text: "",
+      x: 0,
+      y: 0,
+      timer: 0
+    };
+
+    const pokemonQuotes = {
+      snorlax: "Snorlax está sonhando com vocês dois! zZz",
+      gengar: "Gengar sorriu e desejou feliz 1 mês! 👻",
+      sylveon: "Sylveon mandou muito amor pra vocês! 💖",
+      jigglypuff: "Jigglypuff cantou uma música fofa! 🎵",
+      pikachu: "Pika-Pika! Você é muito especial! ⚡",
+      eevee: "Eevee abanou o rabinho de felicidade! ✨",
+      togepi: "Togepi trouxe sorte pro casal! 🥚",
+      mew: "Mew abençoou o namoro de vocês! 🌸",
+      bulbasaur: "Bulbasaur deu uma florzinha pra vocês! 🌷",
+      squirtle: "Squirtle soltou bolhinhas de amor! 💧",
+      lapras: "Lapras adorou ver vocês dois juntos! 🌊",
+      parrot: "Pruu! Amo passear com vocês dois! 🦜"
+    };
+
+    // Rastro de coraçõezinhos flutuando entre os dois após o beijo (Item 6)
+    const loveTrailHearts = [];
+    let loveTrailTimer = 0;
+
+    // Controle do efeito máquina de escrever nas cartas (Item 3)
+    let typewriterTimer = null;
+    let currentFullText = "";
+
+    const historyTrail = []; // Rastro para o cachorrinho seguir suavemente
+
+    const camera = { x: 0, y: 0 };
+    const keys = { up: false, down: false, left: false, right: false };
+    let modalOpen = false;
+    let gameStarted = false;
+    let nearestCheckpoint = null;
+    let nearestPokemon = null;
+
+    /* =====================================================================
+       CANVAS E RESPONSIVIDADE
+       ===================================================================== */
+    const canvas = document.getElementById("game-canvas");
+    const ctx = canvas.getContext("2d");
+    const minimapCanvas = document.getElementById("minimap-canvas");
+    const mctx = minimapCanvas.getContext("2d");
+    const fxCanvas = document.getElementById("fx-canvas");
+    const fxCtx = fxCanvas.getContext("2d");
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      fxCanvas.width = window.innerWidth;
+      fxCanvas.height = window.innerHeight;
+
+      minimapCanvas.width = 160;
+      minimapCanvas.height = 120;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    /* =====================================================================
+       COLISÃO
+       ===================================================================== */
+    function isSolid(worldX, worldY) {
+      const tx = Math.floor(worldX / TILE);
+      const ty = Math.floor(worldY / TILE);
+      if (tx < 0 || ty < 0 || tx >= MAP_W || ty >= MAP_H) return true;
+      const t = map[ty][tx];
+      if (t === 2 || t === 4) return true; // Água e cerca bloqueiam
+
+      // Colisão com a base do moinho
+      const dxm = worldX - windmill.x * TILE;
+      const dym = worldY - (windmill.y + 0.6) * TILE;
+      if (Math.abs(dxm) < 34 && Math.abs(dym) < 28) return true;
+
+      return false;
+    }
+
+    function canMoveTo(nx, ny) {
+      const r = 12;
+      return (
+        !isSolid(nx - r, ny - r) &&
+        !isSolid(nx + r, ny - r) &&
+        !isSolid(nx - r, ny + r) &&
+        !isSolid(nx + r, ny + r)
+      );
+    }
+
+    /* =====================================================================
+       DESENHO DO MUNDO EM PIXEL ART
+       ===================================================================== */
+    let worldTime = 0;
+
+    function drawTile(x, y, tx, ty) {
+      const t = map[ty][tx];
+
+      // Base grama verde clara
+      ctx.fillStyle = (tx + ty) % 2 === 0 ? "#95d36d" : "#8ecc66";
+      ctx.fillRect(x, y, TILE, TILE);
+
+      if (t === 1) {
+        // Caminho de areia/terra bege
+        ctx.fillStyle = "#efe0bc";
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.fillStyle = "#e3cfa0";
+        if ((tx * 7 + ty * 13) % 3 === 0) {
+          ctx.fillRect(x + 10, y + 14, 6, 4);
+          ctx.fillRect(x + 30, y + 32, 5, 4);
+        }
+        // Bordas suaves onde encosta na grama
+        ctx.fillStyle = "#c9b386";
+        if (ty > 0 && map[ty - 1][tx] === 0) ctx.fillRect(x, y, TILE, 4);
+        if (ty < MAP_H - 1 && map[ty + 1][tx] === 0) ctx.fillRect(x, y + TILE - 4, TILE, 4);
+        if (tx > 0 && map[ty][tx - 1] === 0) ctx.fillRect(x, y, 4, TILE);
+        if (tx < MAP_W - 1 && map[ty][tx + 1] === 0) ctx.fillRect(x + TILE - 4, y, 4, TILE);
+      } else if (t === 2) {
+        // Água azul brilhante com ondas animadas
+        ctx.fillStyle = "#3ca0df";
+        ctx.fillRect(x, y, TILE, TILE);
+
+        const waveOffset = Math.sin(worldTime * 3 + tx * 0.8 + ty * 0.6) * 4;
+        ctx.fillStyle = "#5cb9f2";
+        ctx.fillRect(x + 4, y + 8 + waveOffset * 0.3, TILE - 8, 8);
+        ctx.fillRect(x + 8, y + 28 - waveOffset * 0.3, TILE - 16, 7);
+
+        // Reflexos brancos
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.fillRect(x + 8 + waveOffset, y + 10, 12, 3);
+        ctx.fillRect(x + 22 - waveOffset, y + 30, 10, 3);
+
+        // Margem bege/escura da água
+        ctx.fillStyle = "#76b852";
+        if (ty > 0 && map[ty - 1][tx] !== 2 && map[ty - 1][tx] !== 3) ctx.fillRect(x, y, TILE, 5);
+        if (tx > 0 && map[ty][tx - 1] !== 2 && map[ty][tx - 1] !== 3) ctx.fillRect(x, y, 5, TILE);
+        if (tx < MAP_W - 1 && map[ty][tx + 1] !== 2 && map[ty][tx + 1] !== 3) ctx.fillRect(x + TILE - 5, y, 5, TILE);
+      } else if (t === 3) {
+        // Ponte de madeira sobre o rio
+        ctx.fillStyle = "#3ca0df";
+        ctx.fillRect(x, y, TILE, TILE);
+
+        // Tábuas verticais
+        for (let i = 0; i < 4; i++) {
+          const px = x + i * 12;
+          ctx.fillStyle = i % 2 === 0 ? "#c8a36a" : "#b89056";
+          ctx.fillRect(px + 1, y + 2, 10, TILE - 4);
+          ctx.fillStyle = "#5c3c24";
+          ctx.fillRect(px, y + 2, 1, TILE - 4);
+          // Pregos
+          ctx.fillStyle = "#4d321e";
+          ctx.fillRect(px + 4, y + 6, 3, 3);
+          ctx.fillRect(px + 4, y + TILE - 9, 3, 3);
+        }
+        // Corrimão superior/inferior
+        if (ty > 0 && map[ty - 1][tx] !== 3) {
+          ctx.fillStyle = "#6e4729";
+          ctx.fillRect(x, y, TILE, 6);
+        }
+        if (ty < MAP_H - 1 && map[ty + 1][tx] !== 3) {
+          ctx.fillStyle = "#6e4729";
+          ctx.fillRect(x, y + TILE - 6, TILE, 6);
+        }
+      } else if (t === 4) {
+        // Cerca branca de madeira
+        ctx.fillStyle = "#d9d9d9";
+        ctx.fillRect(x + 2, y + 18, TILE - 4, 8);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + 2, y + 18, TILE - 4, 4);
+        ctx.fillStyle = "#4a3b32";
+        ctx.fillRect(x + 2, y + 17, TILE - 4, 2);
+        ctx.fillRect(x + 2, y + 26, TILE - 4, 2);
+
+        // Poste branco
+        ctx.fillStyle = "#4a3b32";
+        ctx.fillRect(x + 16, y + 10, 16, 26);
+        ctx.fillStyle = "#f2f2f2";
+        ctx.fillRect(x + 18, y + 12, 12, 22);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x + 18, y + 12, 6, 22);
+        // Sombra
+        ctx.fillStyle = "rgba(0,0,0,0.18)";
+        ctx.fillRect(x + 16, y + 36, 16, 5);
+      }
+    }
+
+    function drawDecorations() {
+      for (const d of decorations) {
+        const sx = d.x - camera.x;
+        const sy = d.y - camera.y;
+        if (sx < -20 || sy < -20 || sx > window.innerWidth + 20 || sy > window.innerHeight + 20) continue;
+
+        if (d.kind === "tuft") {
+          ctx.fillStyle = "#6fb34a";
+          ctx.fillRect(sx, sy, 3, 6);
+          ctx.fillRect(sx + 4, sy - 2, 3, 8);
+          ctx.fillRect(sx + 8, sy + 1, 3, 5);
+        } else if (d.kind === "flower-white") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(sx, sy, 5, 5);
+          ctx.fillStyle = "#ffe066";
+          ctx.fillRect(sx + 1.5, sy + 1.5, 2, 2);
+        } else if (d.kind === "flower-pink") {
+          ctx.fillStyle = "#ff8fab";
+          ctx.fillRect(sx, sy, 6, 6);
+          ctx.fillStyle = "#fff0f6";
+          ctx.fillRect(sx + 2, sy + 2, 2, 2);
+        } else if (d.kind === "flower-lilac") {
+          ctx.fillStyle = "#b197fc";
+          ctx.fillRect(sx, sy, 6, 6);
+          ctx.fillStyle = "#fff9db";
+          ctx.fillRect(sx + 2, sy + 2, 2, 2);
+        } else {
+          ctx.fillStyle = "#ffd43b";
+          ctx.fillRect(sx, sy, 5, 5);
+          ctx.fillStyle = "#fff9db";
+          ctx.fillRect(sx + 1.5, sy + 1.5, 2, 2);
+        }
+      }
+    }
+
+    function drawProps() {
+      for (const p of props) {
+        const x = p.x * TILE - camera.x;
+        const y = p.y * TILE - camera.y;
+        if (p.type === "log") {
+          ctx.fillStyle = "rgba(0,0,0,0.2)";
+          ctx.fillRect(x - 24, y + 10, 52, 8);
+          ctx.fillStyle = "#4d2f18";
+          ctx.fillRect(x - 24, y - 6, 48, 20);
+          ctx.fillStyle = "#9c662e";
+          ctx.fillRect(x - 22, y - 4, 44, 16);
+          ctx.fillStyle = "#c48d4d";
+          ctx.fillRect(x - 20, y - 2, 36, 5);
+        } else if (p.type === "rock") {
+          ctx.fillStyle = "rgba(0,0,0,0.2)";
+          ctx.fillRect(x - 14, y + 8, 28, 7);
+          ctx.fillStyle = "#5c574f";
+          ctx.fillRect(x - 14, y - 8, 28, 18);
+          ctx.fillStyle = "#9c9487";
+          ctx.fillRect(x - 12, y - 6, 24, 14);
+          ctx.fillStyle = "#bdb5a8";
+          ctx.fillRect(x - 10, y - 5, 12, 6);
+        } else if (p.type === "bush") {
+          ctx.fillStyle = "rgba(0,0,0,0.18)";
+          ctx.fillRect(x - 16, y + 10, 32, 8);
+          ctx.fillStyle = "#2b6e2e";
+          ctx.fillRect(x - 16, y - 10, 32, 22);
+          ctx.fillStyle = "#4fa84b";
+          ctx.fillRect(x - 14, y - 8, 28, 18);
+          ctx.fillStyle = "#ffec99";
+          ctx.fillRect(x - 6, y - 2, 4, 4);
+          ctx.fillRect(x + 4, y + 2, 4, 4);
+        } else if (p.type === "sign") {
+          ctx.fillStyle = "#5c3c24";
+          ctx.fillRect(x - 3, y, 6, 16);
+          ctx.fillStyle = "#3d2820";
+          ctx.fillRect(x - 14, y - 18, 28, 20);
+          ctx.fillStyle = "#c9e2f5";
+          ctx.fillRect(x - 12, y - 16, 24, 16);
+          ctx.fillStyle = "#4a5d6e";
+          ctx.fillRect(x - 8, y - 11, 16, 2);
+          ctx.fillRect(x - 8, y - 6, 12, 2);
+        } else if (p.type === "bench") {
+          // Sombra quente
+          ctx.fillStyle = "rgba(42, 22, 16, 0.3)";
+          ctx.fillRect(x - 24, y + 10, 48, 8);
+          // Pés do banco
+          ctx.fillStyle = "#2b160d";
+          ctx.fillRect(x - 22, y - 2, 7, 16);
+          ctx.fillRect(x + 15, y - 2, 7, 16);
+          // Encosto de madeira detalhado com tábuas e contorno escuro
+          ctx.fillStyle = "#2b160d";
+          ctx.fillRect(x - 24, y - 16, 48, 22);
+          ctx.fillStyle = "#a85a1c";
+          ctx.fillRect(x - 22, y - 14, 44, 5);
+          ctx.fillStyle = "#d97a29";
+          ctx.fillRect(x - 22, y - 14, 44, 2);
+          ctx.fillStyle = "#8c4614";
+          ctx.fillRect(x - 22, y - 8, 44, 5);
+          ctx.fillStyle = "#c96f24";
+          ctx.fillRect(x - 22, y - 8, 44, 2);
+          ctx.fillStyle = "#6e3510";
+          ctx.fillRect(x - 22, y - 2, 44, 6);
+          ctx.fillStyle = "#b8621c";
+          ctx.fillRect(x - 22, y - 2, 44, 2);
+          // Pregos
+          ctx.fillStyle = "#2b160d";
+          ctx.fillRect(x - 19, y - 12, 2, 2);
+          ctx.fillRect(x + 17, y - 12, 2, 2);
+          ctx.fillRect(x - 19, y - 6, 2, 2);
+          ctx.fillRect(x + 17, y - 6, 2, 2);
+        } else if (p.type === "urn") {
+          // Sombra
+          ctx.fillStyle = "rgba(42, 22, 16, 0.28)";
+          ctx.beginPath();
+          ctx.ellipse(x, y + 14, 15, 5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Vaso clássico de pedra creme
+          ctx.fillStyle = "#3a2721";
+          ctx.fillRect(x - 12, y - 2, 24, 16);
+          ctx.fillStyle = "#d8c4b0";
+          ctx.fillRect(x - 10, y, 20, 12);
+          ctx.fillStyle = "#f5e8d6";
+          ctx.fillRect(x - 8, y, 8, 12);
+          ctx.fillStyle = "#b59d88";
+          ctx.fillRect(x - 13, y - 4, 26, 4);
+          // Folhagem verde
+          ctx.fillStyle = "#224d27";
+          ctx.beginPath();
+          ctx.arc(x, y - 10, 15, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#488f46";
+          ctx.beginPath();
+          ctx.arc(x - 8, y - 8, 6, 0, Math.PI * 2);
+          ctx.arc(x + 9, y - 8, 6, 0, Math.PI * 2);
+          ctx.fill();
+          // Hortênsias (azul, lilás e rosada)
+          ctx.fillStyle = "#5b89d6";
+          ctx.beginPath();
+          ctx.arc(x - 7, y - 11, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#8cb4f5";
+          ctx.fillRect(x - 9, y - 13, 3, 3);
+          ctx.fillStyle = "#d4a6c8";
+          ctx.beginPath();
+          ctx.arc(x + 7, y - 10, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#f2d2e8";
+          ctx.fillRect(x + 5, y - 12, 3, 3);
+          ctx.fillStyle = "#a38ce0";
+          ctx.beginPath();
+          ctx.arc(x, y - 16, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#d7c9ff";
+          ctx.fillRect(x - 2, y - 18, 3, 3);
+        } else if (p.type === "lantern") {
+          const glow = 0.22 + Math.sin(worldTime * 3.5 + x) * 0.05;
+          // Halo de luz quente
+          ctx.fillStyle = `rgba(255, 210, 125, ${glow})`;
+          ctx.beginPath();
+          ctx.arc(x, y - 18, 28, 0, Math.PI * 2);
+          ctx.fill();
+          // Poste escuro
+          ctx.fillStyle = "#261a18";
+          ctx.fillRect(x - 3, y - 14, 6, 28);
+          ctx.fillRect(x - 6, y + 10, 12, 4);
+          // Cúpula da lanterna
+          ctx.fillStyle = "#261a18";
+          ctx.fillRect(x - 7, y - 24, 14, 12);
+          ctx.fillStyle = "#ffd97d";
+          ctx.fillRect(x - 5, y - 22, 10, 8);
+          ctx.fillStyle = "#fff8dc";
+          ctx.fillRect(x - 3, y - 20, 6, 4);
+        }
+      }
+    }
+
+    function drawPokemons() {
+      for (let i = 0; i < pokemons.length; i++) {
+        const pk = pokemons[i];
+        const x = pk.x * TILE - camera.x;
+        const y = pk.y * TILE - camera.y;
+        if (x < -60 || y < -60 || x > window.innerWidth + 60 || y > window.innerHeight + 60) continue;
+
+        const bounce = Math.sin(worldTime * 3 + i * 1.4) * 2.5;
+        const breathe = Math.sin(worldTime * 2 + i) * 1.5;
+
+        // Sombra no gramado
+        ctx.fillStyle = "rgba(0,0,0,0.2)";
+        ctx.beginPath();
+        ctx.ellipse(x, y + 14, pk.type === "snorlax" ? 22 : 13, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (pk.type === "snorlax") {
+          // Corpo grande azul-petróleo
+          ctx.fillStyle = "#1c4e5c";
+          ctx.fillRect(x - 20, y - 14 - breathe * 0.5, 40, 28 + breathe * 0.5);
+          // Barriga creme
+          ctx.fillStyle = "#f2e8cf";
+          ctx.fillRect(x - 14, y - 4, 28, 16);
+          // Cabeça e orelhas
+          ctx.fillStyle = "#1c4e5c";
+          ctx.fillRect(x - 12, y - 24, 24, 14);
+          ctx.fillRect(x - 12, y - 29, 6, 6);
+          ctx.fillRect(x + 6, y - 29, 6, 6);
+          // Rosto creme
+          ctx.fillStyle = "#f2e8cf";
+          ctx.fillRect(x - 9, y - 20, 18, 9);
+          // Olhinhos fechados (dormindo)
+          ctx.fillStyle = "#1a110d";
+          ctx.fillRect(x - 6, y - 16, 4, 2);
+          ctx.fillRect(x + 2, y - 16, 4, 2);
+          // "Zzz" flutuando
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 11px Courier New, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("z", x + 16, y - 24 - Math.abs(bounce) * 1.5);
+          ctx.fillText("Z", x + 22, y - 32 - Math.abs(bounce) * 2);
+        } else if (pk.type === "gengar") {
+          const gy = y + bounce;
+          // Corpo roxo
+          ctx.fillStyle = "#4b2e6d";
+          ctx.fillRect(x - 13, gy - 12, 26, 22);
+          // Orelhas pontudas
+          ctx.fillRect(x - 13, gy - 20, 6, 9);
+          ctx.fillRect(x + 7, gy - 20, 6, 9);
+          // Pés
+          ctx.fillRect(x - 10, gy + 10, 6, 4);
+          ctx.fillRect(x + 4, gy + 10, 6, 4);
+          // Olhos vermelhos
+          ctx.fillStyle = "#ff4d4f";
+          ctx.fillRect(x - 8, gy - 6, 5, 4);
+          ctx.fillRect(x + 3, gy - 6, 5, 4);
+          // Sorriso travesso branco
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(x - 8, gy + 1, 16, 5);
+          ctx.fillStyle = "#4b2e6d";
+          ctx.fillRect(x - 4, gy + 1, 1, 5);
+          ctx.fillRect(x, gy + 1, 1, 5);
+          ctx.fillRect(x + 4, gy + 1, 1, 5);
+        } else if (pk.type === "sylveon") {
+          const sy = y + bounce * 0.7;
+          // Corpo branco/creme
+          ctx.fillStyle = "#fff5f7";
+          ctx.fillRect(x - 9, sy - 2, 18, 13);
+          // Cabeça
+          ctx.fillRect(x - 8, sy - 14, 16, 13);
+          // Orelhas longas com ponta azul e rosa
+          ctx.fillStyle = "#ff8fab";
+          ctx.fillRect(x - 9, sy - 24, 5, 11);
+          ctx.fillRect(x + 4, sy - 24, 5, 11);
+          ctx.fillStyle = "#74c0fc";
+          ctx.fillRect(x - 9, sy - 26, 5, 4);
+          ctx.fillRect(x + 4, sy - 26, 5, 4);
+          // Fitas/laços
+          ctx.fillStyle = "#ff8fab";
+          ctx.fillRect(x - 14, sy - 6, 6, 4);
+          ctx.fillStyle = "#74c0fc";
+          ctx.fillRect(x + 8, sy - 6, 7, 3);
+          // Olhos azuis
+          ctx.fillStyle = "#339af0";
+          ctx.fillRect(x - 5, sy - 9, 3, 4);
+          ctx.fillRect(x + 2, sy - 9, 3, 4);
+          // Perninhas
+          ctx.fillStyle = "#ff8fab";
+          ctx.fillRect(x - 7, sy + 10, 4, 4);
+          ctx.fillRect(x + 3, sy + 10, 4, 4);
+        } else if (pk.type === "jigglypuff") {
+          const jy = y + bounce;
+          // Corpo redondo rosa
+          ctx.fillStyle = "#f783ac";
+          ctx.beginPath();
+          ctx.arc(x, jy - 2, 12, 0, Math.PI * 2);
+          ctx.fill();
+          // Orelhas
+          ctx.fillRect(x - 10, jy - 16, 5, 7);
+          ctx.fillRect(x + 5, jy - 16, 5, 7);
+          ctx.fillStyle = "#3d2820";
+          ctx.fillRect(x - 9, jy - 14, 3, 4);
+          ctx.fillRect(x + 6, jy - 14, 3, 4);
+          // Topete
+          ctx.fillStyle = "#faa2c1";
+          ctx.fillRect(x - 3, jy - 15, 6, 5);
+          // Olhos grandes azuis
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(x - 7, jy - 6, 5, 5);
+          ctx.fillRect(x + 2, jy - 6, 5, 5);
+          ctx.fillStyle = "#228be6";
+          ctx.fillRect(x - 6, jy - 5, 4, 4);
+          ctx.fillRect(x + 2, jy - 5, 4, 4);
+          // Pés
+          ctx.fillStyle = "#f783ac";
+          ctx.fillRect(x - 7, jy + 9, 5, 3);
+          ctx.fillRect(x + 2, jy + 9, 5, 3);
+        } else if (pk.type === "pikachu") {
+          const py = y + bounce * 0.8;
+          // Corpo amarelo
+          ctx.fillStyle = "#ffd43b";
+          ctx.fillRect(x - 8, py - 2, 16, 13);
+          // Cabeça
+          ctx.fillRect(x - 8, py - 14, 16, 13);
+          // Orelhas com ponta preta
+          ctx.fillRect(x - 8, py - 23, 5, 10);
+          ctx.fillRect(x + 3, py - 23, 5, 10);
+          ctx.fillStyle = "#1a110d";
+          ctx.fillRect(x - 8, py - 24, 5, 4);
+          ctx.fillRect(x + 3, py - 24, 5, 4);
+          // Rabo em raio
+          ctx.fillStyle = "#f59f00";
+          ctx.fillRect(x + 8, py - 4, 5, 4);
+          ctx.fillRect(x + 11, py - 9, 4, 6);
+          // Olhos e bochechas vermelhas
+          ctx.fillStyle = "#1a110d";
+          ctx.fillRect(x - 5, py - 9, 3, 3);
+          ctx.fillRect(x + 2, py - 9, 3, 3);
+          ctx.fillStyle = "#fa5252";
+          ctx.fillRect(x - 7, py - 5, 4, 3);
+          ctx.fillRect(x + 3, py - 5, 4, 3);
+          // Patinhas
+          ctx.fillStyle = "#f59f00";
+          ctx.fillRect(x - 6, py + 10, 4, 3);
+          ctx.fillRect(x + 2, py + 10, 4, 3);
+        } else if (pk.type === "eevee") {
+          const ey = y + bounce * 0.6;
+          // Cauda fofa com ponta creme
+          ctx.fillStyle = "#9c6638";
+          ctx.fillRect(x + 6, ey - 2, 8, 9);
+          ctx.fillStyle = "#f5e6cc";
+          ctx.fillRect(x + 10, ey - 4, 5, 5);
+          // Corpo marrom
+          ctx.fillStyle = "#9c6638";
+          ctx.fillRect(x - 8, ey - 1, 16, 12);
+          // Gola fofa creme
+          ctx.fillStyle = "#f5e6cc";
+          ctx.fillRect(x - 9, ey - 4, 18, 6);
+          // Cabeça e orelhas grandes
+          ctx.fillStyle = "#9c6638";
+          ctx.fillRect(x - 8, ey - 15, 16, 12);
+          ctx.fillRect(x - 10, ey - 24, 5, 11);
+          ctx.fillRect(x + 5, ey - 24, 5, 11);
+          ctx.fillStyle = "#5c3424";
+          ctx.fillRect(x - 9, ey - 22, 3, 6);
+          ctx.fillRect(x + 6, ey - 22, 3, 6);
+          // Olhos escuros
+          ctx.fillStyle = "#1a110d";
+          ctx.fillRect(x - 5, ey - 10, 3, 4);
+          ctx.fillRect(x + 2, ey - 10, 3, 4);
+          // Patinhas
+          ctx.fillStyle = "#7a4d27";
+          ctx.fillRect(x - 6, ey + 10, 4, 3);
+          ctx.fillRect(x + 2, ey + 10, 4, 3);
+        } else if (pk.type === "togepi") {
+          const ty = y + Math.abs(bounce) * 0.7;
+          // Casca de ovo branca
+          ctx.fillStyle = "#fff9db";
+          ctx.fillRect(x - 9, ty - 2, 18, 12);
+          // Triângulos coloridos na casca
+          ctx.fillStyle = "#fa5252";
+          ctx.fillRect(x - 6, ty + 2, 4, 4);
+          ctx.fillStyle = "#339af0";
+          ctx.fillRect(x + 2, ty + 3, 4, 4);
+          // Cabeça amarela com pontinhas
+          ctx.fillStyle = "#ffe066";
+          ctx.fillRect(x - 7, ty - 11, 14, 10);
+          ctx.fillRect(x - 8, ty - 16, 4, 6);
+          ctx.fillRect(x - 2, ty - 17, 4, 7);
+          ctx.fillRect(x + 4, ty - 16, 4, 6);
+          // Olhos e sorrisinho
+          ctx.fillStyle = "#1a110d";
+          ctx.fillRect(x - 4, ty - 7, 2, 3);
+          ctx.fillRect(x + 2, ty - 7, 2, 3);
+          ctx.fillStyle = "#e67700";
+          ctx.fillRect(x - 1, ty - 4, 2, 1);
+        } else if (pk.type === "mew") {
+          // Mew flutua no ar
+          const my = y - 10 + Math.sin(worldTime * 4 + i) * 5;
+          // Cauda longa rosa
+          ctx.fillStyle = "#f783ac";
+          ctx.fillRect(x + 7, my + 2, 8, 3);
+          ctx.fillRect(x + 12, my - 5, 3, 8);
+          ctx.fillRect(x + 14, my - 7, 4, 3);
+          // Corpo rosa claro
+          ctx.fillStyle = "#fcc2d7";
+          ctx.fillRect(x - 6, my - 2, 12, 10);
+          // Cabeça e orelhinhas
+          ctx.fillRect(x - 7, my - 12, 14, 11);
+          ctx.fillRect(x - 8, my - 17, 4, 6);
+          ctx.fillRect(x + 4, my - 17, 4, 6);
+          // Olhos grandes azuis
+          ctx.fillStyle = "#228be6";
+          ctx.fillRect(x - 5, my - 8, 3, 4);
+          ctx.fillRect(x + 2, my - 8, 3, 4);
+          // Pezinhos fofos
+          ctx.fillStyle = "#f783ac";
+          ctx.fillRect(x - 5, my + 7, 3, 5);
+          ctx.fillRect(x + 2, my + 7, 3, 5);
+        } else if (pk.type === "bulbasaur") {
+          const by = y + breathe * 0.5;
+          // Corpo azul-esverdeado
+          ctx.fillStyle = "#51cf9e";
+          ctx.fillRect(x - 10, by - 3, 20, 14);
+          // Bulbo verde nas costas
+          ctx.fillStyle = "#2f9e44";
+          ctx.fillRect(x - 9, by - 14, 18, 12);
+          ctx.fillStyle = "#40c057";
+          ctx.fillRect(x - 6, by - 17, 12, 6);
+          // Orelhinhas
+          ctx.fillStyle = "#51cf9e";
+          ctx.fillRect(x - 9, by - 8, 4, 5);
+          ctx.fillRect(x + 5, by - 8, 4, 5);
+          // Olhos vermelhos
+          ctx.fillStyle = "#e03131";
+          ctx.fillRect(x - 6, by + 1, 3, 4);
+          ctx.fillRect(x + 3, by + 1, 3, 4);
+          // Patinhas
+          ctx.fillStyle = "#38a37f";
+          ctx.fillRect(x - 8, by + 10, 4, 3);
+          ctx.fillRect(x + 4, by + 10, 4, 3);
+        } else if (pk.type === "squirtle") {
+          const sy = y + Math.sin(worldTime * 3.5 + i) * 2.5;
+          // Ondinha branca na água
+          ctx.strokeStyle = "rgba(255,255,255,0.75)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(x, y + 10, 16 + Math.sin(worldTime * 4) * 2, 5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          // Casco marrom
+          ctx.fillStyle = "#9c6638";
+          ctx.fillRect(x - 10, sy - 6, 20, 14);
+          // Corpo e cabeça azul clara
+          ctx.fillStyle = "#4dabf7";
+          ctx.fillRect(x - 8, sy - 16, 16, 12);
+          ctx.fillRect(x - 7, sy - 4, 14, 10);
+          // Barriga creme
+          ctx.fillStyle = "#ffe8a3";
+          ctx.fillRect(x - 5, sy - 2, 10, 8);
+          // Rabinho enrolado
+          ctx.fillStyle = "#4dabf7";
+          ctx.fillRect(x + 8, sy - 1, 5, 5);
+          // Olhinhos e sorriso
+          ctx.fillStyle = "#1a110d";
+          ctx.fillRect(x - 5, sy - 12, 3, 4);
+          ctx.fillRect(x + 2, sy - 12, 3, 4);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(x - 4, sy - 11, 1, 2);
+          ctx.fillRect(x + 3, sy - 11, 1, 2);
+        } else if (pk.type === "lapras") {
+          const ly = y + Math.sin(worldTime * 2.4 + i) * 2.5;
+          // Ondinhas na água
+          ctx.strokeStyle = "rgba(255,255,255,0.7)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(x, y + 12, 24 + Math.sin(worldTime * 3) * 2, 7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          // Casco cinza-azulado com espinhos
+          ctx.fillStyle = "#6c757d";
+          ctx.fillRect(x - 12, ly - 8, 22, 14);
+          ctx.fillStyle = "#adb5bd";
+          ctx.fillRect(x - 8, ly - 12, 4, 4);
+          ctx.fillRect(x, ly - 13, 4, 5);
+          // Corpo e pescoço longo azul
+          ctx.fillStyle = "#339af0";
+          ctx.fillRect(x - 16, ly - 2, 30, 12);
+          ctx.fillRect(x - 15, ly - 22, 9, 22);
+          // Cabeça fofa
+          ctx.fillRect(x - 18, ly - 24, 14, 9);
+          // Barriga creme
+          ctx.fillStyle = "#fff3bf";
+          ctx.fillRect(x - 13, ly - 14, 4, 14);
+          ctx.fillRect(x - 12, ly + 2, 18, 6);
+          // Olho fofo
+          ctx.fillStyle = "#1a110d";
+          ctx.fillRect(x - 16, ly - 21, 3, 3);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(x - 16, ly - 21, 1, 1);
+          // Nadadeira
+          ctx.fillStyle = "#228be6";
+          ctx.fillRect(x - 2, ly + 8, 8, 5);
+        }
+      }
+    }
+
+    function drawWindmill() {
+      const x = windmill.x * TILE - camera.x;
+      const y = windmill.y * TILE - camera.y;
+
+      // Sombra
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 54, 42, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Torre de pedra
+      ctx.fillStyle = "#4a3f38";
+      ctx.fillRect(x - 36, y - 28, 72, 82);
+      ctx.fillStyle = "#d9d1c7";
+      ctx.fillRect(x - 32, y - 24, 64, 74);
+      ctx.fillStyle = "#ede6dc";
+      ctx.fillRect(x - 28, y - 24, 24, 74);
+
+      // Porta de madeira
+      ctx.fillStyle = "#6e4729";
+      ctx.fillRect(x - 12, y + 24, 24, 26);
+
+      // Pás girando
+      ctx.save();
+      ctx.translate(x, y - 18);
+      ctx.rotate(worldTime * 0.9);
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = "#5c3c24";
+        ctx.fillRect(-3, -52, 6, 52);
+        ctx.fillStyle = "#c8a36a";
+        ctx.fillRect(3, -48, 16, 36);
+        ctx.fillStyle = "#f2e5d0";
+        ctx.fillRect(5, -44, 12, 28);
+      }
+      ctx.fillStyle = "#3d2820";
+      ctx.fillRect(-7, -7, 14, 14);
+      ctx.restore();
+    }
+
+    function drawCheckpoints() {
+      const nextUnvisited = checkpoints.find((c) => !c.visited);
+      checkpoints.forEach((cp, idx) => {
+        const x = cp.x - camera.x;
+        const y = cp.y - camera.y;
+        const bob = Math.sin(worldTime * 3.5 + idx) * 4;
+        const isLast = cp.especial;
+        const isNext = nextUnvisited && nextUnvisited.id === cp.id;
+
+        // Base no chão (destaque extra para o próximo ponto da sequência)
+        ctx.fillStyle = isLast
+          ? "rgba(230, 73, 128, 0.28)"
+          : isNext
+            ? "rgba(255, 212, 59, 0.45)"
+            : "rgba(255, 224, 102, 0.22)";
+        ctx.beginPath();
+        ctx.ellipse(x, y + 10, isLast ? 32 : isNext ? 24 : 20, isLast ? 14 : isNext ? 11 : 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (isLast) {
+          // Altar florido especial do 10º ponto
+          ctx.fillStyle = "#ffdeeb";
+          ctx.strokeStyle = "#a61e4d";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(x, y - 4 + bob, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.font = "26px sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("💖", x, y - 3 + bob);
+        } else {
+          // Coração/medalha numerada
+          ctx.fillStyle = cp.visited ? "#94d82d" : "#ff6b9d";
+          ctx.strokeStyle = "#3d2820";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(x, y - 8 + bob, 16, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 14px Courier New, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(cp.visited ? "✓" : String(cp.id), x, y - 7 + bob);
+        }
+      });
+    }
+
+    function drawDog() {
+      const x = dog.x - camera.x;
+      const y = dog.y - camera.y;
+      // Flutuação suave de voo e batida de asas do papagaio
+      const hover = Math.sin(worldTime * 6) * 4;
+      const wingFlap = Math.sin(worldTime * (dog.moving ? 22 : 12)) * 5;
+      const facingLeft = dog.dir === "left";
+
+      // Sombra no chão
+      ctx.fillStyle = "rgba(0,0,0,0.18)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 12, 9, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const py = y - 10 + hover;
+
+      // Rabo longo do papagaio
+      ctx.fillStyle = "#1971c2";
+      ctx.fillRect(facingLeft ? x + 6 : x - 14, py + 4, 8, 4);
+      ctx.fillStyle = "#f03e3e";
+      ctx.fillRect(facingLeft ? x + 8 : x - 16, py + 7, 8, 3);
+
+      // Corpinho verde vibrante
+      ctx.fillStyle = "#2b8a3e";
+      ctx.fillRect(x - 7, py - 2, 14, 12);
+      ctx.fillStyle = "#51cf66";
+      ctx.fillRect(x - 5, py, 10, 8);
+
+      // Asinha animada
+      ctx.fillStyle = "#ffd43b";
+      ctx.fillRect(x - 5, py + wingFlap * 0.6, 10, 5);
+      ctx.fillStyle = "#1971c2";
+      ctx.fillRect(x - 4, py + 3 + wingFlap * 0.6, 8, 3);
+
+      // Cabeça do papagaio
+      const hx = facingLeft ? x - 9 : x - 1;
+      ctx.fillStyle = "#2b8a3e";
+      ctx.fillRect(hx, py - 10, 10, 10);
+      ctx.fillStyle = "#51cf66";
+      ctx.fillRect(hx + 1, py - 9, 8, 8);
+
+      // Topetinho vermelho
+      ctx.fillStyle = "#f03e3e";
+      ctx.fillRect(hx + 2, py - 13, 5, 3);
+
+      // Bico curvo amarelo/laranja
+      ctx.fillStyle = "#ff922b";
+      ctx.fillRect(facingLeft ? hx - 4 : hx + 10, py - 6, 4, 4);
+      ctx.fillStyle = "#f76707";
+      ctx.fillRect(facingLeft ? hx - 5 : hx + 11, py - 3, 2, 3);
+
+      // Olho com contorno branco
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(facingLeft ? hx + 1 : hx + 6, py - 7, 3, 3);
+      ctx.fillStyle = "#1a110d";
+      ctx.fillRect(facingLeft ? hx + 1 : hx + 7, py - 6, 2, 2);
+    }
+
+    function drawPlayer() {
+      const x = player.x - camera.x;
+      const y = player.y - camera.y;
+      const step = player.moving ? Math.sin(player.animTime * 12) * 4 : 0;
+
+      // Sombra suave
+      ctx.fillStyle = "rgba(38, 20, 16, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 16, 13, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Contorno escuro para Pernas / botas
+      ctx.fillStyle = "#24130f";
+      ctx.fillRect(x - 9, y + 7 + step * 0.5, 8, 10);
+      ctx.fillRect(x + 1, y + 7 - step * 0.5, 8, 10);
+      ctx.fillStyle = "#5c3424";
+      ctx.fillRect(x - 8, y + 8 + step * 0.5, 6, 7);
+      ctx.fillRect(x + 2, y + 8 - step * 0.5, 6, 7);
+      ctx.fillStyle = "#8a523a";
+      ctx.fillRect(x - 7, y + 8 + step * 0.5, 3, 2);
+      ctx.fillRect(x + 3, y + 8 - step * 0.5, 3, 2);
+
+      // Vestidinho / blusa roxo bordô com contorno e sombra
+      ctx.fillStyle = "#24130f";
+      ctx.fillRect(x - 11, y - 7, 22, 18);
+      ctx.fillStyle = "#52142b";
+      ctx.fillRect(x - 10, y - 6, 20, 16);
+      ctx.fillStyle = "#7a1f42";
+      ctx.fillRect(x - 8, y - 5, 16, 12);
+      // Detalhe claro da golinha e cintura
+      ctx.fillStyle = "#b8456e";
+      ctx.fillRect(x - 6, y - 5, 12, 2);
+      ctx.fillStyle = "#f2e2d4";
+      ctx.fillRect(x - 4, y - 6, 8, 3);
+
+      // Braços com contorno
+      ctx.fillStyle = "#24130f";
+      ctx.fillRect(x - 14, y - 3 - step * 0.4, 6, 11);
+      ctx.fillRect(x + 8, y - 3 + step * 0.4, 6, 11);
+      ctx.fillStyle = "#f2c6a0";
+      ctx.fillRect(x - 13, y - 2 - step * 0.4, 4, 8);
+      ctx.fillRect(x + 9, y - 2 + step * 0.4, 4, 8);
+
+      // Cabeça com contorno pixel art
+      ctx.fillStyle = "#24130f";
+      ctx.fillRect(x - 12, y - 27, 24, 24);
+      ctx.fillStyle = "#f2c6a0";
+      ctx.fillRect(x - 10, y - 22, 20, 17);
+      // Sombra sutil sob a franja
+      ctx.fillStyle = "#dfa880";
+      ctx.fillRect(x - 10, y - 22, 20, 3);
+
+      // Cabelo castanho ondulado e com brilho
+      ctx.fillStyle = "#3d2217";
+      ctx.fillRect(x - 12, y - 28, 24, 11);
+      ctx.fillStyle = "#5c3424";
+      ctx.fillRect(x - 10, y - 27, 20, 8);
+      ctx.fillStyle = "#8a563f";
+      ctx.fillRect(x - 7, y - 26, 6, 2);
+      ctx.fillRect(x + 2, y - 26, 4, 2);
+      if (player.dir !== "up") {
+        ctx.fillStyle = "#3d2217";
+        ctx.fillRect(x - 12, y - 20, 5, 14);
+        ctx.fillRect(x + 7, y - 20, 5, 14);
+        ctx.fillStyle = "#5c3424";
+        ctx.fillRect(x - 11, y - 19, 3, 11);
+        ctx.fillRect(x + 8, y - 19, 3, 11);
+      } else {
+        ctx.fillStyle = "#3d2217";
+        ctx.fillRect(x - 12, y - 20, 24, 16);
+        ctx.fillStyle = "#5c3424";
+        ctx.fillRect(x - 10, y - 19, 20, 13);
+      }
+
+      // Laço no cabelo combinando em roxo bordô com brilho
+      ctx.fillStyle = "#24130f";
+      ctx.fillRect(x + 1, y - 30, 9, 7);
+      ctx.fillStyle = "#8c244b";
+      ctx.fillRect(x + 2, y - 29, 7, 5);
+      ctx.fillStyle = "#c94c79";
+      ctx.fillRect(x + 3, y - 28, 2, 2);
+
+      // Olhinhos expressivos com brilho branco e bochechas
+      if (player.dir !== "up") {
+        const ox = player.dir === "left" ? -2 : player.dir === "right" ? 2 : 0;
+        ctx.fillStyle = "#24130f";
+        ctx.fillRect(x - 6 + ox, y - 15, 4, 5);
+        ctx.fillRect(x + 2 + ox, y - 15, 4, 5);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 5 + ox, y - 14, 2, 2);
+        ctx.fillRect(x + 3 + ox, y - 14, 2, 2);
+        ctx.fillStyle = "#ff87ab";
+        ctx.fillRect(x - 8 + ox, y - 10, 3, 2);
+        ctx.fillRect(x + 5 + ox, y - 10, 3, 2);
+      }
+    }
+
+    function drawBoyfriend() {
+      const x = boyfriend.x - camera.x;
+      const y = boyfriend.y - camera.y;
+      if (x < -40 || y < -40 || x > window.innerWidth + 40 || y > window.innerHeight + 40) return;
+
+      const bob = kissSceneActive ? Math.sin(worldTime * 4) * 1 : Math.sin(worldTime * 2.5) * 1.5;
+
+      // Sombra suave
+      ctx.fillStyle = "rgba(38, 20, 16, 0.28)";
+      ctx.beginPath();
+      ctx.ellipse(x, y + 16, 13, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pernas / sapatos com contorno
+      ctx.fillStyle = "#24130f";
+      ctx.fillRect(x - 9, y + 7, 8, 10);
+      ctx.fillRect(x + 1, y + 7, 8, 10);
+      ctx.fillStyle = "#4d2f24";
+      ctx.fillRect(x - 8, y + 8, 6, 7);
+      ctx.fillRect(x + 2, y + 8, 6, 7);
+
+      // Camisa azul marinho com contorno e luz
+      ctx.fillStyle = "#16141a";
+      ctx.fillRect(x - 11, y - 7 + bob * 0.3, 22, 18);
+      ctx.fillStyle = "#0f2547";
+      ctx.fillRect(x - 10, y - 6 + bob * 0.3, 20, 16);
+      ctx.fillStyle = "#1b3b6f";
+      ctx.fillRect(x - 8, y - 5 + bob * 0.3, 16, 12);
+      ctx.fillStyle = "#2d589c";
+      ctx.fillRect(x - 6, y - 5 + bob * 0.3, 12, 3);
+      // Botõezinhos / gola
+      ctx.fillStyle = "#e6eef8";
+      ctx.fillRect(x - 3, y - 6 + bob * 0.3, 6, 3);
+
+      // Braços com contorno
+      ctx.fillStyle = "#24130f";
+      ctx.fillRect(x - 14, y - 3 + bob * 0.3, 6, 11);
+      ctx.fillRect(x + 8, y - 3 + bob * 0.3, 6, 11);
+      ctx.fillStyle = "#f2c6a0";
+      ctx.fillRect(x - 13, y - 2 + bob * 0.3, 4, 8);
+      ctx.fillRect(x + 9, y - 2 + bob * 0.3, 4, 8);
+
+      // Cabeça com contorno
+      ctx.fillStyle = "#24130f";
+      ctx.fillRect(x - 12, y - 27 + bob * 0.3, 24, 24);
+      ctx.fillStyle = "#f2c6a0";
+      ctx.fillRect(x - 10, y - 22 + bob * 0.3, 20, 17);
+      ctx.fillStyle = "#dfa880";
+      ctx.fillRect(x - 10, y - 22 + bob * 0.3, 20, 3);
+
+      // Cabelo curto castanho escuro texturizado
+      ctx.fillStyle = "#261610";
+      ctx.fillRect(x - 12, y - 28 + bob * 0.3, 24, 10);
+      ctx.fillStyle = "#3f261c";
+      ctx.fillRect(x - 10, y - 27 + bob * 0.3, 20, 7);
+      ctx.fillStyle = "#613e30";
+      ctx.fillRect(x - 6, y - 26 + bob * 0.3, 5, 2);
+      ctx.fillRect(x + 2, y - 26 + bob * 0.3, 4, 2);
+      ctx.fillStyle = "#261610";
+      ctx.fillRect(x - 12, y - 21 + bob * 0.3, 3, 6);
+      ctx.fillRect(x + 9, y - 21 + bob * 0.3, 3, 6);
+
+      // Olhinhos com brilho e bochechas coradas na hora do beijo
+      const ox = boyfriend.dir === "left" ? -2 : boyfriend.dir === "right" ? 2 : 0;
+      ctx.fillStyle = "#24130f";
+      if (kissSceneActive) {
+        ctx.fillRect(x - 6 + ox, y - 13 + bob * 0.3, 5, 2);
+        ctx.fillRect(x + 2 + ox, y - 13 + bob * 0.3, 5, 2);
+      } else {
+        ctx.fillRect(x - 6 + ox, y - 15 + bob * 0.3, 4, 5);
+        ctx.fillRect(x + 2 + ox, y - 15 + bob * 0.3, 4, 5);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x - 5 + ox, y - 14 + bob * 0.3, 2, 2);
+        ctx.fillRect(x + 3 + ox, y - 14 + bob * 0.3, 2, 2);
+      }
+      ctx.fillStyle = kissSceneActive ? "#ff5c8a" : "#ff87ab";
+      ctx.fillRect(x - 8 + ox, y - 10 + bob * 0.3, 3, 2);
+      ctx.fillRect(x + 5 + ox, y - 10 + bob * 0.3, 3, 2);
+    }
+
+    function drawKissHeart() {
+      if (!kissSceneActive) return;
+      const mx = (player.x + boyfriend.x) / 2 - camera.x;
+      const my = Math.min(player.y, boyfriend.y) - 42 - camera.y;
+      const floatY = Math.sin(worldTime * 5) * 4;
+      const pulse = 1 + Math.sin(worldTime * 7) * 0.15;
+
+      ctx.save();
+      ctx.translate(mx, my + floatY);
+      ctx.scale(pulse, pulse);
+      ctx.font = "28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("💖", 0, 0);
+      ctx.restore();
+    }
+
+    function drawCompassArrow() {
+      if (!gameStarted || modalOpen || kissSceneActive) return;
+      const nextCp = checkpoints.find((c) => !c.visited);
+      if (!nextCp) return; // Some automaticamente quando todas as 10 cartas forem abertas
+
+      const dx = nextCp.x - player.x;
+      const dy = nextCp.y - player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 75) return; // Oculta quando já estiver bem perto da lembrança
+
+      const angle = Math.atan2(dy, dx);
+      const px = player.x - camera.x;
+      const py = player.y - camera.y - 6;
+      const radius = 38 + Math.sin(worldTime * 5) * 3;
+      const ax = px + Math.cos(angle) * radius;
+      const ay = py + Math.sin(angle) * radius;
+
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(angle);
+
+      // Sombra discreta para destaque em qualquer terreno
+      ctx.fillStyle = "rgba(0, 0, 0, 0.25)";
+      ctx.beginPath();
+      ctx.moveTo(11, 2);
+      ctx.lineTo(-5, -6);
+      ctx.lineTo(-2, 2);
+      ctx.lineTo(-5, 10);
+      ctx.closePath();
+      ctx.fill();
+
+      // Setinha guia dourada (rosa na última lembrança)
+      ctx.fillStyle = nextCp.especial ? "#ff6b9d" : "#ffd43b";
+      ctx.strokeStyle = "#3d2820";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-6, -8);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-6, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawSpeechBubble() {
+      if (speechBubble.timer <= 0 || !speechBubble.text) return;
+      const sx = speechBubble.x - camera.x;
+      const sy = speechBubble.y - camera.y - 42;
+      const alpha = Math.min(1, speechBubble.timer * 1.5);
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = "bold 12px Courier New, monospace";
+      const paddingX = 10;
+      const w = ctx.measureText(speechBubble.text).width + paddingX * 2;
+      const h = 28;
+      const bx = Math.max(8, Math.min(window.innerWidth - w - 8, sx - w / 2));
+      const by = Math.max(48, sy - h);
+
+      ctx.fillStyle = "#fff9db";
+      ctx.strokeStyle = "#3d2820";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, w, h, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#2d1e17";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(speechBubble.text, bx + paddingX, by + h / 2);
+      ctx.restore();
+    }
+
+    function drawMinimap() {
+      const mw = minimapCanvas.width;
+      const mh = minimapCanvas.height;
+      const sx = mw / MAP_W;
+      const sy = mh / MAP_H;
+
+      mctx.fillStyle = "#f3e3c3";
+      mctx.fillRect(0, 0, mw, mh);
+
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          const t = map[y][x];
+          if (t === 1) mctx.fillStyle = "#dfc390";
+          else if (t === 2) mctx.fillStyle = "#4fa3db";
+          else if (t === 3) mctx.fillStyle = "#9e7242";
+          else if (t === 4) mctx.fillStyle = "#c9bfa9";
+          else continue;
+          mctx.fillRect(x * sx, y * sy, sx + 0.5, sy + 0.5);
+        }
+      }
+      // 10 Pontos de controle no minimapa (destacando o próximo da ordem)
+      const nextUnvisited = checkpoints.find((c) => !c.visited);
+      checkpoints.forEach((cp) => {
+        const cx = (cp.x / TILE) * sx;
+        const cy = (cp.y / TILE) * sy;
+        const isNext = nextUnvisited && nextUnvisited.id === cp.id;
+        mctx.fillStyle = cp.especial ? "#e64980" : cp.visited ? "#51cf66" : isNext ? "#ffd43b" : "#ff6b6b";
+        mctx.beginPath();
+        mctx.arc(cx, cy, cp.especial ? 4.4 : isNext ? 4.0 : 2.8, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.strokeStyle = isNext ? "#3d2820" : "#fff";
+        mctx.lineWidth = isNext ? 1.5 : 1;
+        mctx.stroke();
+      });
+
+      // Posição da jogadora
+      const px = (player.x / TILE) * sx;
+      const py = (player.y / TILE) * sy;
+      mctx.fillStyle = "#3d2820";
+      mctx.beginPath();
+      mctx.arc(px, py, 3.8, 0, Math.PI * 2);
+      mctx.fill();
+      mctx.fillStyle = "#ffd43b";
+      mctx.beginPath();
+      mctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      mctx.fill();
+    }
+
+    /* =====================================================================
+       FOGOS E CORAÇÕES CAINDO (10º PONTO DE CONTROLE)
+       ===================================================================== */
+    const particles = [];
+    let celebrationTimer = 0;
+
+    function spawnCelebration() {
+      celebrationTimer = 3.0;
+      for (let i = 0; i < 20; i++) {
+        particles.push({
+          x: Math.random() * fxCanvas.width,
+          y: -20 - Math.random() * 140,
+          vx: (Math.random() - 0.5) * 80,
+          vy: 75 + Math.random() * 130,
+          size: 16 + Math.random() * 12,
+          emoji: ["❤️", "💖", "💕", "✨", "🌷"][Math.floor(Math.random() * 5)],
+          life: 1
+        });
+      }
+    }
+
+    function updateAndDrawFX(dt) {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      if (celebrationTimer > 0) {
+        celebrationTimer -= dt;
+        if (particles.length < 30 && Math.random() < 0.14) {
+          particles.push({
+            x: Math.random() * fxCanvas.width,
+            y: -24,
+            vx: (Math.random() - 0.5) * 60,
+            vy: 85 + Math.random() * 110,
+            size: 16 + Math.random() * 10,
+            emoji: ["❤️", "💖", "✨"][Math.floor(Math.random() * 3)],
+            life: 1
+          });
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        fxCtx.font = `${p.size}px sans-serif`;
+        fxCtx.fillText(p.emoji, p.x, p.y);
+        if (p.y > fxCanvas.height + 40) particles.splice(i, 1);
+      }
+    }
+
+    /* =====================================================================
+       MODAL DE LEMBRANÇAS
+       ===================================================================== */
+    const modal = document.getElementById("memory-modal");
+    const modalCard = document.getElementById("modal-card");
+    const modalBadge = document.getElementById("modal-badge");
+    const modalTitle = document.getElementById("modal-title");
+    const modalPhoto = document.getElementById("modal-photo");
+    const modalText = document.getElementById("modal-text");
+    const modalCloseBtn = document.getElementById("modal-close-btn");
+    const voucherOpenBtn = document.getElementById("voucher-open-btn");
+    const voucherModal = document.getElementById("voucher-modal");
+    const voucherCloseBtn = document.getElementById("voucher-close-btn");
+    const counterText = document.getElementById("counter-text");
+    const floatingPrompt = document.getElementById("floating-prompt");
+    const actionBtn = document.getElementById("action-btn");
+
+    function startTypewriter(text) {
+      if (typewriterTimer) clearInterval(typewriterTimer);
+      currentFullText = text;
+      modalText.textContent = "";
+      let idx = 0;
+      typewriterTimer = setInterval(() => {
+        if (idx < currentFullText.length) {
+          modalText.textContent += currentFullText[idx];
+          idx++;
+        } else {
+          clearInterval(typewriterTimer);
+          typewriterTimer = null;
+        }
+      }, 28);
+    }
+
+    // Permite clicar no texto para completar na hora se quiser ler mais rápido
+    modalText.addEventListener("click", () => {
+      if (typewriterTimer) {
+        clearInterval(typewriterTimer);
+        typewriterTimer = null;
+        modalText.textContent = currentFullText;
+      }
+    });
+
+    function updateCounter() {
+      const count = checkpoints.filter((c) => c.visited).length;
+      counterText.textContent = `Lembranças: ${count} / 10`;
+    }
+
+    function openCheckpoint(cp) {
+      if (!cp || modalOpen) return;
+      initAudio();
+      modalOpen = true;
+      keys.up = keys.down = keys.left = keys.right = false;
+
+      if (!cp.visited) {
+        cp.visited = true;
+        updateCounter();
+      }
+
+      modalCard.classList.toggle("special-card", Boolean(cp.especial));
+      modalBadge.textContent = cp.especial ? "❤️ SURPRESA FINAL (10/10)" : `LEMBRANÇA ${cp.id} DE 10`;
+      modalTitle.textContent = cp.titulo;
+      startTypewriter(cp.texto);
+      voucherOpenBtn.style.display = cp.especial ? "inline-block" : "none";
+
+      // Fallback elegante se a foto ainda não existir na pasta fotos/
+      modalPhoto.onerror = function () {
+        this.onerror = null;
+        this.src = makePlaceholderPhoto(cp.id, cp.foto);
+      };
+      modalPhoto.src = cp.foto;
+
+      modal.classList.add("open");
+
+      if (cp.especial) {
+        openedFinalCard = true;
+        playCelebrationSound();
+        spawnCelebration();
+      } else {
+        playOpenSound();
+      }
+    }
+
+    function closeModal() {
+      if (typewriterTimer) {
+        clearInterval(typewriterTimer);
+        typewriterTimer = null;
+      }
+      modalOpen = false;
+      modal.classList.remove("open");
+
+      // Após fechar a carta 10 pela primeira vez, inicia a cena fofa dos dois se beijando
+      if (openedFinalCard && !kissScenePlayed && !kissSceneActive) {
+        kissSceneActive = true;
+        kissScenePlayed = true;
+        kissTimer = 0;
+        spawnCelebration();
+        playCelebrationSound();
+      }
+    }
+
+    modalCloseBtn.addEventListener("click", closeModal);
+    voucherOpenBtn.addEventListener("click", () => {
+      initAudio();
+      playCelebrationSound();
+      voucherModal.classList.add("open");
+    });
+    voucherCloseBtn.addEventListener("click", () => {
+      voucherModal.classList.remove("open");
+    });
+    floatingPrompt.addEventListener("click", () => {
+      if (nearestCheckpoint) openCheckpoint(nearestCheckpoint);
+      else if (nearestPokemon) interactWithPokemon(nearestPokemon);
+    });
+    actionBtn.addEventListener("click", () => {
+      if (nearestCheckpoint) openCheckpoint(nearestCheckpoint);
+      else if (nearestPokemon) interactWithPokemon(nearestPokemon);
+    });
+
+    function interactWithPokemon(pk) {
+      if (!pk) return;
+      initAudio();
+      playTone(587.33, 0.08, "sine", 0.06);
+      playTone(783.99, 0.12, "sine", 0.06, 0.06);
+      speechBubble.text = pokemonQuotes[pk.type] || "Um Pokémon fofo te cumprimentou! ❤️";
+      speechBubble.x = pk.x * TILE;
+      speechBubble.y = pk.y * TILE;
+      speechBubble.timer = 2.8;
+    }
+
+    /* =====================================================================
+       CONTROLES (TECLADO + D-PAD TOUCH)
+       ===================================================================== */
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "arrowup" || k === "w") keys.up = true;
+      if (k === "arrowdown" || k === "s") keys.down = true;
+      if (k === "arrowleft" || k === "a") keys.left = true;
+      if (k === "arrowright" || k === "d") keys.right = true;
+
+      if (k === " " || k === "enter" || k === "e") {
+        e.preventDefault();
+        if (modalOpen) {
+          closeModal();
+        } else if (gameStarted && nearestCheckpoint) {
+          openCheckpoint(nearestCheckpoint);
+        } else if (gameStarted && nearestPokemon) {
+          interactWithPokemon(nearestPokemon);
+        }
+      }
+      if (k === "escape" && modalOpen) closeModal();
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase();
+      if (k === "arrowup" || k === "w") keys.up = false;
+      if (k === "arrowdown" || k === "s") keys.down = false;
+      if (k === "arrowleft" || k === "a") keys.left = false;
+      if (k === "arrowright" || k === "d") keys.right = false;
+    });
+
+    document.querySelectorAll(".dpad-btn").forEach((btn) => {
+      const dir = btn.dataset.dir;
+      const press = (e) => {
+        e.preventDefault();
+        initAudio();
+        keys[dir] = true;
+        btn.classList.add("active");
+      };
+      const release = (e) => {
+        e.preventDefault();
+        keys[dir] = false;
+        btn.classList.remove("active");
+      };
+      btn.addEventListener("touchstart", press, { passive: false });
+      btn.addEventListener("touchend", release, { passive: false });
+      btn.addEventListener("touchcancel", release, { passive: false });
+      btn.addEventListener("mousedown", press);
+      btn.addEventListener("mouseup", release);
+      btn.addEventListener("mouseleave", release);
+    });
+
+    document.getElementById("sound-btn").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? "🔊" : "🔇";
+      initAudio();
+    });
+
+    document.getElementById("start-btn").addEventListener("click", () => {
+      initAudio();
+      gameStarted = true;
+      document.getElementById("start-overlay").style.display = "none";
+      playOpenSound();
+    });
+
+    // Clique/toque nos Pokémon ou no Papagaio para abrir um balãozinho fofo
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!gameStarted || modalOpen) return;
+      const rect = canvas.getBoundingClientRect();
+      const worldX = (e.clientX - rect.left) + camera.x;
+      const worldY = (e.clientY - rect.top) + camera.y;
+
+      // Checa o papagaio
+      if (Math.hypot(worldX - dog.x, worldY - (dog.y - 8)) < 28) {
+        initAudio();
+        playTone(880, 0.08, "triangle", 0.05);
+        playTone(1046, 0.1, "triangle", 0.05, 0.07);
+        speechBubble.text = pokemonQuotes.parrot;
+        speechBubble.x = dog.x;
+        speechBubble.y = dog.y;
+        speechBubble.timer = 2.6;
+        return;
+      }
+
+      // Checa os Pokémon
+      for (const pk of pokemons) {
+        const px = pk.x * TILE;
+        const py = pk.y * TILE;
+        if (Math.hypot(worldX - px, worldY - py) < 34) {
+          initAudio();
+          playTone(587.33, 0.08, "sine", 0.06);
+          playTone(783.99, 0.12, "sine", 0.06, 0.06);
+          speechBubble.text = pokemonQuotes[pk.type] || "Um Pokémon fofo te cumprimentou! ❤️";
+          speechBubble.x = px;
+          speechBubble.y = py;
+          speechBubble.timer = 2.8;
+          return;
+        }
+      }
+    });
+
+    /* =====================================================================
+       LOOP PRINCIPAL (UPDATE + RENDER)
+       ===================================================================== */
+    let lastTime = 0;
+
+    function update(dt) {
+      worldTime += dt;
+
+      if (gameStarted && !modalOpen && !kissSceneActive) {
+        let dx = 0;
+        let dy = 0;
+        if (keys.up) dy -= 1;
+        if (keys.down) dy += 1;
+        if (keys.left) dx -= 1;
+        if (keys.right) dx += 1;
+
+        player.moving = dx !== 0 || dy !== 0;
+
+        if (player.moving) {
+          const len = Math.hypot(dx, dy);
+          dx = (dx / len) * player.speed * dt;
+          dy = (dy / len) * player.speed * dt;
+
+          if (Math.abs(dx) > Math.abs(dy)) {
+            player.dir = dx < 0 ? "left" : "right";
+          } else {
+            player.dir = dy < 0 ? "up" : "down";
+          }
+
+          if (canMoveTo(player.x + dx, player.y)) player.x += dx;
+          if (canMoveTo(player.x, player.y + dy)) player.y += dy;
+
+          player.animTime += dt;
+          player.stepTimer += dt;
+          if (player.stepTimer > 0.28) {
+            player.stepTimer = 0;
+            playStepSound();
+          }
+
+          // Atualiza trilha para o namorado e o papagaio seguirem
+          historyTrail.unshift({ x: player.x, y: player.y, dir: player.dir });
+          if (historyTrail.length > 42) historyTrail.pop();
+        }
+      } else if (kissSceneActive) {
+        // Aproxima os dois personagens suavemente para o beijo por 3 segundos
+        kissTimer += dt;
+        const targetPlayerX = boyfriend.x - 20;
+        const targetPlayerY = boyfriend.y;
+        player.x += (targetPlayerX - player.x) * Math.min(1, dt * 5);
+        player.y += (targetPlayerY - player.y) * Math.min(1, dt * 5);
+        player.dir = "right";
+        boyfriend.dir = "left";
+        player.moving = false;
+
+        if (kissTimer >= 3) {
+          kissSceneActive = false;
+          boyfriendFollowing = true;
+        }
+      }
+
+      if (speechBubble.timer > 0) {
+        speechBubble.timer -= dt;
+      }
+
+      // Movimento suave do namorado seguindo a jogadora após o beijo
+      if (boyfriendFollowing && historyTrail.length > 8) {
+        const bfTarget = historyTrail[Math.min(historyTrail.length - 1, 10)];
+        const bdx = bfTarget.x - boyfriend.x;
+        const bdy = bfTarget.y - boyfriend.y;
+        if (Math.hypot(bdx, bdy) > 12) {
+          boyfriend.x += bdx * Math.min(1, dt * 6);
+          boyfriend.y += bdy * Math.min(1, dt * 6);
+          boyfriend.dir = bfTarget.dir;
+        }
+
+        // Coraçõezinhos discretos flutuando entre os dois (Item 6)
+        loveTrailTimer += dt;
+        if (player.moving && loveTrailTimer > 0.65 && loveTrailHearts.length < 10) {
+          loveTrailTimer = 0;
+          loveTrailHearts.push({
+            x: (player.x + boyfriend.x) / 2,
+            y: (player.y + boyfriend.y) / 2 - 18,
+            life: 1.4
+          });
+        }
+      }
+
+      for (let i = loveTrailHearts.length - 1; i >= 0; i--) {
+        const h = loveTrailHearts[i];
+        h.y -= 22 * dt;
+        h.life -= dt;
+        if (h.life <= 0) loveTrailHearts.splice(i, 1);
+      }
+
+      // Movimento suave do papagaio (fica atrás do namorado quando ele estiver seguindo)
+      const dogIndex = boyfriendFollowing ? 24 : 14;
+      if (historyTrail.length > 10) {
+        const target = historyTrail[Math.min(historyTrail.length - 1, dogIndex)];
+        const ddx = target.x - dog.x;
+        const ddy = target.y - dog.y;
+        const dist = Math.hypot(ddx, ddy);
+        if (dist > 4) {
+          dog.x += ddx * Math.min(1, dt * 6);
+          dog.y += ddy * Math.min(1, dt * 6);
+          dog.dir = target.dir;
+          dog.moving = true;
+          dog.animTime += dt;
+        } else {
+          dog.moving = false;
+        }
+      }
+
+      // Câmera suave seguindo a jogadora
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const targetCamX = Math.max(0, Math.min(MAP_W * TILE - vw, player.x - vw / 2));
+      const targetCamY = Math.max(0, Math.min(MAP_H * TILE - vh, player.y - vh / 2));
+      camera.x += (targetCamX - camera.x) * Math.min(1, dt * 8);
+      camera.y += (targetCamY - camera.y) * Math.min(1, dt * 8);
+
+      // Detectar ponto de controle mais próximo
+      let found = null;
+      let minDist = 66;
+      for (const cp of checkpoints) {
+        const d = Math.hypot(player.x - cp.x, player.y - cp.y);
+        if (d < minDist) {
+          minDist = d;
+          found = cp;
+        }
+      }
+      nearestCheckpoint = found;
+
+      // Detectar Pokémon mais próximo (caso não esteja em um ponto de controle)
+      let foundPk = null;
+      if (!nearestCheckpoint) {
+        let minPkDist = 66;
+        for (const pk of pokemons) {
+          const px = pk.x * TILE;
+          const py = pk.y * TILE;
+          const d = Math.hypot(player.x - px, player.y - py);
+          if (d < minPkDist) {
+            minPkDist = d;
+            foundPk = pk;
+          }
+        }
+      }
+      nearestPokemon = foundPk;
+
+      // Atualiza balão flutuante e botão de ação
+      if (nearestCheckpoint && !modalOpen && gameStarted) {
+        floatingPrompt.style.display = "block";
+        floatingPrompt.style.left = (nearestCheckpoint.x - camera.x) + "px";
+        floatingPrompt.style.top = (nearestCheckpoint.y - camera.y - 34) + "px";
+        floatingPrompt.textContent = nearestCheckpoint.especial
+          ? "Abrir Surpresa Final 💖"
+          : `Abrir Lembrança #${nearestCheckpoint.id}`;
+        floatingPrompt.classList.toggle("special", Boolean(nearestCheckpoint.especial));
+        actionBtn.classList.add("ready");
+      } else if (nearestPokemon && !modalOpen && gameStarted) {
+        const isSpeakingToNearest =
+          speechBubble.timer > 0 &&
+          Math.hypot(speechBubble.x - nearestPokemon.x * TILE, speechBubble.y - nearestPokemon.y * TILE) < 10;
+
+        if (isSpeakingToNearest) {
+          floatingPrompt.style.display = "none";
+          actionBtn.classList.remove("ready");
+        } else {
+          const pkName = nearestPokemon.type.charAt(0).toUpperCase() + nearestPokemon.type.slice(1);
+          floatingPrompt.style.display = "block";
+          floatingPrompt.style.left = (nearestPokemon.x * TILE - camera.x) + "px";
+          floatingPrompt.style.top = (nearestPokemon.y * TILE - camera.y - 34) + "px";
+          floatingPrompt.textContent = `Falar com ${pkName} 💬`;
+          floatingPrompt.classList.remove("special");
+          actionBtn.classList.add("ready");
+        }
+      } else {
+        floatingPrompt.style.display = "none";
+        actionBtn.classList.remove("ready");
+      }
+
+      updateAndDrawFX(dt);
+    }
+
+    function render() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      ctx.clearRect(0, 0, vw, vh);
+
+      const startX = Math.max(0, Math.floor(camera.x / TILE));
+      const endX = Math.min(MAP_W - 1, Math.ceil((camera.x + vw) / TILE));
+      const startY = Math.max(0, Math.floor(camera.y / TILE));
+      const endY = Math.min(MAP_H - 1, Math.ceil((camera.y + vh) / TILE));
+
+      for (let ty = startY; ty <= endY; ty++) {
+        for (let tx = startX; tx <= endX; tx++) {
+          drawTile(tx * TILE - camera.x, ty * TILE - camera.y, tx, ty);
+        }
+      }
+
+      drawDecorations();
+      drawProps();
+      drawPokemons();
+      drawCheckpoints();
+      drawBoyfriend();
+      drawDog();
+      drawPlayer();
+      // Coraçõezinhos do rastro do casal (Item 6)
+      for (const h of loveTrailHearts) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, h.life / 1.4) * 0.85;
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("💕", h.x - camera.x, h.y - camera.y);
+        ctx.restore();
+      }
+      drawCompassArrow();
+      drawKissHeart();
+      drawWindmill();
+      drawSpeechBubble();
+      drawMinimap();
+    }
+
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      updateCounter();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
