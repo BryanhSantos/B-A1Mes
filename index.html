@@ -41,6 +41,7 @@
       position: relative;
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       background: #4e9ad6;
     }
@@ -107,8 +108,8 @@
     /* Minimapa no canto inferior esquerdo */
     #minimap-wrapper {
       position: absolute;
-      bottom: 12px;
-      left: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      left: max(12px, env(safe-area-inset-left, 12px));
       z-index: 20;
       padding: 4px;
       background: var(--rpg-cream);
@@ -120,29 +121,29 @@
 
     #minimap-canvas {
       display: block;
-      width: clamp(96px, 24vw, 136px);
-      height: clamp(72px, 18vw, 102px);
+      width: clamp(88px, 22vw, 136px);
+      height: clamp(66px, 16.5vw, 102px);
       border-radius: 3px;
       image-rendering: pixelated;
     }
 
     /* Controles Virtuais (Celular + Tablet + Touch) */
     #touch-controls {
-      position: absolute;
-      bottom: 14px;
-      right: 14px;
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      right: calc(14px + env(safe-area-inset-right, 0px));
       z-index: 25;
       display: flex;
       align-items: flex-end;
-      gap: 12px;
+      gap: 10px;
       pointer-events: none;
     }
 
     .dpad {
       pointer-events: auto;
       display: grid;
-      grid-template-columns: repeat(3, clamp(42px, 11vw, 52px));
-      grid-template-rows: repeat(3, clamp(42px, 11vw, 52px));
+      grid-template-columns: repeat(3, clamp(38px, 10.5vw, 48px));
+      grid-template-rows: repeat(3, clamp(38px, 10.5vw, 48px));
       gap: 3px;
     }
 
@@ -174,8 +175,8 @@
 
     #action-btn {
       pointer-events: auto;
-      width: clamp(62px, 16vw, 76px);
-      height: clamp(62px, 16vw, 76px);
+      width: clamp(56px, 14vw, 72px);
+      height: clamp(56px, 14vw, 72px);
       border-radius: 50%;
       background: #e9d8b8;
       border: 4px solid var(--rpg-border);
@@ -513,6 +514,26 @@
       }
     }
 
+    @media (max-height: 460px) {
+      #touch-controls {
+        bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+        gap: 8px;
+      }
+      .dpad {
+        grid-template-columns: repeat(3, 36px);
+        grid-template-rows: repeat(3, 36px);
+        gap: 2px;
+      }
+      #action-btn {
+        width: 54px;
+        height: 54px;
+      }
+      #minimap-canvas {
+        width: 84px;
+        height: 63px;
+      }
+    }
+
     /* Canvas de confete / corações comemorativos */
     #fx-canvas {
       position: fixed;
@@ -598,7 +619,7 @@
       <h3>Vale Especial — 1 Mês</h3>
       <p>
         Este cupom dá direito a:<br />
-        <strong>1 Hambúrguer / Açaí Especial + Noite de Filme + Abraços Infinitos!</strong><br /><br />
+        <strong>1 Jantar / Açaí Especial + Noite de Filme + Abraços Infinitos!</strong><br /><br />
         <em>Tire um print e apresente para o seu namorado quando quiser resgatar.</em>
       </p>
       <button class="close-btn" id="voucher-close-btn" type="button">Guardar Vale ❤️</button>
